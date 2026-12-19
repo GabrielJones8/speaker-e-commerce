@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { BrowserRouter, Link, NavLink } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import './App.css'
 
 const products = [
