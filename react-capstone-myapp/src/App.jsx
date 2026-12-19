@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { BrowserRouter, Link, NavLink } from 'react-router-dom'
 import './App.css'
 
 const products = [
@@ -159,3 +159,192 @@ function HomePage() {
   )
 }
 
+function ShopPage() {
+  const [category, setCategory] = useState('All speakers')
+  const categories = ['All speakers', 'Wireless', 'Portable', 'Stereo']
+  const filtered = products.filter((product) => category === 'All speakers' ||
+    (category === 'Wireless' && product.category.includes('Wireless')) ||
+    (category === 'Portable' && product.category.includes('Portable')) ||
+    (category === 'Stereo' && product.category.includes('Stereo')))
+  return (
+    <main className="shop-page page-pad">
+      <div className="shop-intro">
+        <p className="eyebrow">The collection / 2025</p>
+        <h1>Good things<br /><em>sound better.</em></h1>
+        <p>Meet the speakers made to make more of the music you love.</p>
+      </div>
+      <div className="shop-toolbar">
+        <div className="filter-list" aria-label="Filter speakers">
+          {categories.map((item) => <button key={item} className={category === item ? 'filter-chip active' : 'filter-chip'} onClick={() => setCategory(item)}>{item}</button>)}
+        </div>
+        <span>{filtered.length} thoughtfully made {filtered.length === 1 ? 'speaker' : 'speakers'}</span>
+      </div>
+      <div className="product-grid shop-grid">
+        {filtered.map((product, index) => <ProductCard key={product.id} product={product} index={index} />)}
+      </div>
+      <div className="shop-note"><span>✳</span> Every speaker comes with free shipping, a 30-day listen-at-home trial, and a 2-year warranty.</div>
+    </main>
+  )
+}
+
+
+
+function DetailPage({ addToCart }) {
+  const { slug } = useParams()
+  const product = products.find((item) => item.id === slug)
+  const [added, setAdded] = useState(false)
+  const navigate = useNavigate()
+  if (!product) return <NotFoundPage />
+  const handleAdd = () => {
+    addToCart(product)
+    setAdded(true)
+    window.setTimeout(() => setAdded(false), 2200)
+  }
+  return (
+    <main className="detail-page page-pad">
+      <div className="breadcrumbs"><Link to="/shop">Speakers</Link><span>/</span><span>{product.name}</span></div>
+      <div className="detail-layout">
+        <div className={`detail-image product-tone-${product.id}`}><img src={product.image} alt={product.name} /></div>
+        <div className="detail-copy">
+          <p className="eyebrow">{product.category} / {product.color}</p>
+          <h1>{product.name}</h1>
+          <div className="detail-rating"><span>★★★★★</span> 4.9 <span className="rating-count">(128 reviews)</span></div>
+          <p className="detail-description">{product.description}</p>
+          <p className="detail-price">{money(product.price)} <span>Free shipping included</span></p>
+          <div className="color-choice"><span>Color</span><button aria-label={`Selected color: ${product.color}`}><span className="color-dot" />{product.color}<Icon name="check" size={14} /></button></div>
+          <button className={added ? 'button button-dark add-button is-added' : 'button button-dark add-button'} onClick={handleAdd}>{added ? <><Icon name="check" size={17} /> Added to your bag</> : <>Add to bag — {money(product.price)} <Icon name="arrow" size={17} /></>}</button>
+          <p className="delivery-note"><span>↗</span> Ships free in 1–2 business days</p>
+          <div className="detail-accordions">
+            <details><summary>What it sounds like <span>+</span></summary><p>Warm, balanced and beautifully detailed. Tuned to bring vocals forward and let every instrument breathe.</p></details>
+            <details><summary>What's in the box <span>+</span></summary><p>Your speaker, a power cable, a quick-start guide, and a little note from us.</p></details>
+            <details><summary>Shipping & returns <span>+</span></summary><p>Enjoy free shipping and a 30-day listen-at-home trial. If it’s not the one, send it back on us.</p></details>
+          </div>
+          <button className="back-link" onClick={() => navigate('/shop')}>← Back to all speakers</button>
+        </div>
+      </div>
+      <section className="detail-footnote"><p>Designed for your everyday.</p><span>Less setup. More listening.</span><span>01 — 04</span></section>
+    </main>
+  )
+}
+
+
+function AboutPage() {
+  return (
+    <main className="about-page">
+      <section className="about-hero page-pad">
+        <p className="eyebrow">A note from sōl</p>
+        <h1>We make room<br />for <em>the feeling.</em></h1>
+        <p>Because music has never been background noise. It’s the whole point.</p>
+      </section>
+      <div className="about-image"><img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1800&q=85" alt="Warm, minimal living room with thoughtful design" /></div>
+      <section className="about-story page-pad">
+        <p className="eyebrow">Why we’re here</p>
+        <div><h2>Less, but<br /><em>with feeling.</em></h2><p>We started sōl with a simple thought: what if the things that bring us closer sounded as good as they looked? So we brought together acoustic engineers, curious listeners, and people who care about the details. Then we made speakers that feel less like tech, and more like yours.</p><p>No unnecessary noise. No features for features’ sake. Just honest materials, thoughtful design, and sound that gives every day a little more life.</p><Link to="/shop" className="text-link">Meet the collection <Icon name="arrow" size={16} /></Link></div>
+      </section>
+      <section className="about-values">
+        <div><span>01 / LISTEN WELL</span><h3>Sound is a feeling.</h3><p>We tune with intention, so what you hear feels just right.</p></div>
+        <div><span>02 / MAKE IT MATTER</span><h3>Good design lives in.</h3><p>Considered forms and honest materials, made for everyday life.</p></div>
+        <div><span>03 / KEEP IT HUMAN</span><h3>People, always.</h3><p>From our first hello to your thousandth song, we're here.</p></div>
+      </section>
+    </main>
+  )
+}
+
+
+function CartPage({ cart, updateQuantity, removeItem }) {
+  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  const [checkoutMessage, setCheckoutMessage] = useState(false)
+  if (!cart.length) return (
+    <main className="cart-page page-pad empty-cart">
+      <p className="eyebrow">Your bag / 00</p><h1>A little quiet<br /><em>in here.</em></h1>
+      <p>Good sound is just around the corner.</p><Link className="button button-dark" to="/shop">Explore speakers <Icon name="arrow" size={17} /></Link>
+    </main>
+  )
+  return (
+    <main className="cart-page page-pad">
+      <div className="cart-title"><div><p className="eyebrow">Your bag / {String(cart.reduce((sum, item) => sum + item.quantity, 0)).padStart(2, '0')}</p><h1>Sounds good.</h1></div><Link className="text-link" to="/shop">Keep looking <Icon name="arrow" size={16} /></Link></div>
+      <div className="cart-layout">
+        <div className="cart-items">
+          <div className="cart-header"><span>Item</span><span>Quantity</span><span>Total</span></div>
+          {cart.map((item) => (
+            <div className="cart-item" key={item.id}>
+              <Link to={`/speaker/${item.id}`} className={`cart-thumb product-tone-${item.id}`}><img src={item.image} alt="" /></Link>
+              <div className="cart-product-info"><Link to={`/speaker/${item.id}`}>{item.name}</Link><span>{item.color} / {item.category}</span><button onClick={() => removeItem(item.id)}>Remove</button></div>
+              <div className="quantity-control"><button aria-label={`Decrease ${item.name} quantity`} onClick={() => updateQuantity(item.id, item.quantity - 1)}><Icon name="minus" size={14} /></button><span>{item.quantity}</span><button aria-label={`Increase ${item.name} quantity`} onClick={() => updateQuantity(item.id, item.quantity + 1)}><Icon name="plus" size={14} /></button></div>
+              <span className="cart-line-total">{money(item.price * item.quantity)}</span>
+            </div>
+          ))}
+          <div className="cart-reassurance"><span>✳</span> Free shipping on every order. Always.</div>
+        </div>
+        <aside className="order-summary">
+          <p className="eyebrow">The little details</p><h2>Your total</h2>
+          <div><span>Subtotal</span><span>{money(total)}</span></div>
+          <div><span>Shipping</span><span className="free-label">On us</span></div>
+          <div className="summary-total"><span>Total</span><span>{money(total)}</span></div>
+          <p className="tax-note">Taxes included where applicable.</p>
+          <button className="button button-dark checkout-button" onClick={() => setCheckoutMessage(true)}>Continue to checkout <Icon name="arrow" size={17} /></button>
+          {checkoutMessage && <p className="checkout-message" role="status">Thanks for listening — checkout is coming soon.</p>}
+          <p className="trial-note">30-day listen-at-home trial <span>·</span> 2-year warranty</p>
+        </aside>
+      </div>
+      <section className="cart-recommend"><div><p className="eyebrow">Something to go with?</p><h2>Complete your setup.</h2></div><div className="recommend-products">{products.filter((product) => !cart.some((item) => item.id === product.id)).slice(0, 2).map((product, index) => <ProductCard key={product.id} product={product} index={index} />)}</div></section>
+    </main>
+  )
+}
+
+
+function NotFoundPage() {
+  return <main className="not-found page-pad"><p className="eyebrow">Lost in the music?</p><h1>We couldn't<br /><em>find that one.</em></h1><Link className="button button-dark" to="/shop">Back to speakers <Icon name="arrow" size={17} /></Link></main>
+}
+
+
+function Store() {
+  const [cart, setCart] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('sol-audio-cart') || '[]')
+    } catch {
+      return []
+    }
+  })
+
+
+  useEffect(() => {
+    localStorage.setItem('sol-audio-cart', JSON.stringify(cart))
+  }, [cart])
+
+
+  const addToCart = (product) => setCart((current) => {
+    const existing = current.find((item) => item.id === product.id)
+    return existing
+      ? current.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
+      : [...current, { ...product, quantity: 1 }]
+  })
+  const updateQuantity = (id, quantity) => setCart((current) => quantity < 1
+    ? current.filter((item) => item.id !== id)
+    : current.map((item) => item.id === id ? { ...item, quantity } : item))
+  const removeItem = (id) => setCart((current) => current.filter((item) => item.id !== id))
+  const count = cart.reduce((sum, item) => sum + item.quantity, 0)
+
+
+  return (
+    <>
+      <Header count={count} />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/shop" element={<ShopPage />} />
+        <Route path="/speaker/:slug" element={<DetailPage addToCart={addToCart} />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/cart" element={<CartPage cart={cart} updateQuantity={updateQuantity} removeItem={removeItem} />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+      <Footer />
+    </>
+  )
+}
+
+
+function App() {
+  return <BrowserRouter><Store /></BrowserRouter>
+}
+
+export default App
