@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { cartReducer } from './cartReducer'
 import './App.css'
 
 const products = [
@@ -10,7 +11,7 @@ const products = [
     price: 349,
     color: 'Chalk',
     tag: 'Bestseller',
-    image: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=1000&q=85',
+    image: 'https://images.pexels.com/photos/13465232/pexels-photo-13465232.jpeg?_gl=1*7tryct*_ga*NTA3Njg3NTYzLjE3OTc3NDYwNzU.*_ga_8JE65Q40S6*czE3OTc3NDYwNzUkbzEkZzEkdDE3OTc3NDYwNzgkajU3JGwwJGgw',
     description: 'Room-filling sound, beautifully simple. Aura One pairs deep, detailed audio with a sculptural form that feels at home anywhere.',
   },
   {
@@ -30,7 +31,7 @@ const products = [
     price: 189,
     color: 'Moss',
     tag: '',
-    image: 'https://images.unsplash.com/photo-1589003077984-894e133dabab?auto=format&fit=crop&w=1000&q=85',
+    image: 'https://img.magnific.com/free-photo/wireless-white-smart-speaker-digital-device_53876-96821.jpg?semt=ais_hybrid&w=740&q=80',
     description: 'Take your favorite sound outside. Roam Mini is lightweight, weather-ready, and made to go wherever the day takes you.',
   },
   {
@@ -126,7 +127,7 @@ function HomePage() {
         </div>
         <div className="hero-visual">
           <div className="hero-image">
-            <img src="https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=1600&q=90" alt="Sculptural wireless speaker in a sunlit living room" />
+            <img src="https://images.pexels.com/photos/13465232/pexels-photo-13465232.jpeg?_gl=1*7tryct*_ga*NTA3Njg3NTYzLjE3OTc3NDYwNzU.*_ga_8JE65Q40S6*czE3OTc3NDYwNzUkbzEkZzEkdDE3OTc3NDYwNzgkajU3JGwwJGgw" alt="Sculptural wireless speaker in a sunlit living room" />
           </div>
           <div className="hero-caption"><span>AURA ONE / CHALK</span><span>01 — 04</span></div>
           <div className="hero-sticker">Listen<br />closely <span>↘</span></div>
@@ -253,7 +254,28 @@ function AboutPage() {
 
 function CartPage({ cart, updateQuantity, removeItem }) {
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  const [email, setEmail] = useState('')
+  const [emailError, setEmailError] = useState('')
   const [checkoutMessage, setCheckoutMessage] = useState(false)
+  const handleCheckout = (event) => {
+    event.preventDefault()
+
+    if (!email.trim()) {
+      setEmailError('Enter your email address to continue.')
+      setCheckoutMessage(false)
+      return
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setEmailError('Enter a valid email address.')
+      setCheckoutMessage(false)
+      return
+    }
+
+    setEmailError('')
+    setCheckoutMessage(true)
+  }
+
   if (!cart.length) return (
     <main className="cart-page page-pad empty-cart">
       <p className="eyebrow">Your bag / 00</p><h1>A little quiet<br /><em>in here.</em></h1>
@@ -282,7 +304,23 @@ function CartPage({ cart, updateQuantity, removeItem }) {
           <div><span>Shipping</span><span className="free-label">On us</span></div>
           <div className="summary-total"><span>Total</span><span>{money(total)}</span></div>
           <p className="tax-note">Taxes included where applicable.</p>
-          <button className="button button-dark checkout-button" onClick={() => setCheckoutMessage(true)}>Continue to checkout <Icon name="arrow" size={17} /></button>
+          <form className="checkout-form" onSubmit={handleCheckout} noValidate>
+            <label htmlFor="checkout-email">Email address</label>
+            <input
+              id="checkout-email"
+              type="email"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value)
+                setEmailError('')
+                setCheckoutMessage(false)
+              }}
+              aria-invalid={Boolean(emailError)}
+              aria-describedby={emailError ? 'checkout-email-error' : undefined}
+            />
+            {emailError && <p className="checkout-error" id="checkout-email-error" role="alert">{emailError}</p>}
+            <button className="button button-dark checkout-button" type="submit">Continue to checkout <Icon name="arrow" size={17} /></button>
+          </form>
           {checkoutMessage && <p className="checkout-message" role="status">Thanks for listening — checkout is coming soon.</p>}
           <p className="trial-note">30-day listen-at-home trial <span>·</span> 2-year warranty</p>
         </aside>
@@ -299,7 +337,7 @@ function NotFoundPage() {
 
 
 function Store() {
-  const [cart, setCart] = useState(() => {
+  const [cart, dispatch] = useReducer(cartReducer, undefined, () => {
     try {
       return JSON.parse(localStorage.getItem('sol-audio-cart') || '[]')
     } catch {
@@ -313,16 +351,9 @@ function Store() {
   }, [cart])
 
 
-  const addToCart = (product) => setCart((current) => {
-    const existing = current.find((item) => item.id === product.id)
-    return existing
-      ? current.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
-      : [...current, { ...product, quantity: 1 }]
-  })
-  const updateQuantity = (id, quantity) => setCart((current) => quantity < 1
-    ? current.filter((item) => item.id !== id)
-    : current.map((item) => item.id === id ? { ...item, quantity } : item))
-  const removeItem = (id) => setCart((current) => current.filter((item) => item.id !== id))
+  const addToCart = (product) => dispatch({ type: 'add', product })
+  const updateQuantity = (id, quantity) => dispatch({ type: 'updateQuantity', id, quantity })
+  const removeItem = (id) => dispatch({ type: 'remove', id })
   const count = cart.reduce((sum, item) => sum + item.quantity, 0)
 
 
