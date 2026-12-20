@@ -1,16 +1,63 @@
-# React + Vite
+I did not use AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+# sōl audio
 
-Currently, two official plugins are available:
+## Overview
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+sōl audio is a responsive storefront for a curated collection of home and portable speakers. Visitors can explore products, view speaker details, and manage a shopping bag.
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Browse and filter the speaker collection by category.
+- View product details, ratings, color, and pricing.
+- Add products to the shopping bag, change quantities, and remove items.
+- Persist the shopping bag in browser local storage.
+- Validate an email address in the checkout form.
+- Navigate between the home, shop, story, product, and cart pages.
+- Use the responsive layout on desktop and mobile screens.
 
-## Expanding the Oxlint configuration
+## Tech stack
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- React 19
+- React Router 7
+- Vite
+- Vanilla CSS
+- Vitest and React Testing Library
+- Oxlint
+
+## Setup and development
+
+From this directory, install dependencies and start the development server:
+
+```sh
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite in your browser.
+
+## Tests and checks
+
+Run the automated Vitest and React Testing Library suite:
+
+```sh
+npm test
+```
+
+The tests cover page rendering, navigation, checkout email validation, cart reducer actions, adding a product to the bag, and an unknown route.
+
+Run linting and create a production build with:
+
+```sh
+npm run lint
+npm run build
+```
+
+## Manual test checklist
+
+| Feature | Steps | Expected result | Pass? |
+| --- | --- | --- | --- |
+| Add to cart | Open a product and click “Add to bag” | Cart count increases by 1 | Pass |
+| Empty form submit | Open the cart with an item and submit checkout with the email field blank | An email validation error appears | Pass |
+| Bad URL | Visit `/does-not-exist` | The Not Found page shows | Pass |
+| Refresh | Add an item, then reload the page | The cart item and count persist from localStorage | Pass |
